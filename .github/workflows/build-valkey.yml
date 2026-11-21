@@ -1,0 +1,29 @@
+---
+name: Build Valkey image
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'valkey/**'
+      - '!valkey/README.md'
+      - '.github/workflows/build-valkey.yml'
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Build and push image
+        uses: ./.github/actions/build-oci-image
+        with:
+          name: valkey
+          version: 9.2.0
+          description: Custom Valkey image built from sources
+          license: BSD-3-Clause
+          token: ${{ secrets.GITHUB_TOKEN }}

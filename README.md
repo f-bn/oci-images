@@ -28,6 +28,7 @@ This repository contains custom-built OCI container images for various popular o
 | **[postgresql](./postgresql/)** | Custom PostgreSQL image built from source with additional extensions and tools | [Website](https://www.postgresql.org/) |
 | **[prometheus](./prometheus/)** | The Prometheus monitoring system and time series database | [Website](https://prometheus.io/) |
 | **[telegraf](./telegraf/)** | Agent for collecting, processing, aggregating, and writing metrics, logs, and other arbitrary data | [GitHub](https://github.com/influxdata/telegraf) |
+| **[valkey](./valkey/)** | A flexible distributed key-value database that is optimized for caching and other realtime workloads | [Website](https://valkey.io/) |
 
 ## 🚀 Quick Start
 
