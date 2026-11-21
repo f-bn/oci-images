@@ -27,7 +27,7 @@ RUN --mount=type=cache,target=/etc/apk/cache \
 # --- Build stage ---
 FROM base-common AS build-server
 
-ARG VERSION="18.6"
+ARG VERSION="19.0"
 
 ADD https://ftp.postgresql.org/pub/source/v${VERSION}/postgresql-${VERSION}.tar.gz /build/postgresql-${VERSION}.tar.gz
 ADD https://ftp.postgresql.org/pub/source/v${VERSION}/postgresql-${VERSION}.tar.gz.sha256 /build/postgresql-${VERSION}.tar.gz.sha256
@@ -82,7 +82,7 @@ RUN set -ex ; \
 # --- Build stage ---
 FROM base-extensions AS build-pgpartman
 
-ARG PG_PARTMAN_VERSION="5.5.0"
+ARG PG_PARTMAN_VERSION="5.5.1"
 
 ADD https://github.com/pgpartman/pg_partman.git#v${PG_PARTMAN_VERSION} /build
 
@@ -106,50 +106,6 @@ RUN set -ex ; \
   make DESTDIR="${PWD}/dist" install
 
 # --- Build stage ---
-FROM base-extensions AS build-pgstatmonitor
-
-ARG PG_STAT_MONITOR_VERSION="2.4.0"
-
-ADD https://github.com/percona/pg_stat_monitor.git#${PG_STAT_MONITOR_VERSION} /build
-
-ENV USE_PGXS=1
-
-WORKDIR /build
-
-RUN set -ex ; \
-  make -j"$(nproc)" ; \
-  make DESTDIR="${PWD}/dist" install
-
-# --- Build stage ---
-FROM base-extensions AS build-pgtextsearch
-
-ARG PG_TEXTSEARCH_VERSION="1.5.1"
-
-ADD https://github.com/timescale/pg_textsearch.git#v${PG_TEXTSEARCH_VERSION} /build
-
-WORKDIR /build
-
-RUN set -ex ; \
-  make -j"$(nproc)" ; \
-  make DESTDIR="/build/dist" install
-
-# --- Build stage ---
-FROM base-extensions AS build-timescaledb
-
-ARG TIMESCALEDB_VERSION="2.32.0"
-
-ADD https://github.com/timescale/timescaledb.git#${TIMESCALEDB_VERSION} /build
-
-WORKDIR /build
-
-RUN BUILD_DIR="/build/tsbuild" ./bootstrap
-
-WORKDIR /build/tsbuild
-RUN set -ex ; \
-  make -j"$(nproc)" ; \
-  make DESTDIR="/build/dist" install
-
-# --- Build stage ---
 FROM base-extensions AS build-hypopg
 
 ARG HYPOPG_VERSION="1.4.5"
@@ -165,7 +121,7 @@ RUN set -ex ; \
 # --- Build stage ---
 FROM base-extensions AS build-pgbackrest
 
-ARG PGBACKREST_VERSION="2.60.0"
+ARG PGBACKREST_VERSION="2.60.1"
 
 ADD https://github.com/pgbackrest/pgbackrest/releases/download/release/${PGBACKREST_VERSION}/pgbackrest-${PGBACKREST_VERSION}.tar.gz \
   /build/pgbackrest-${PGBACKREST_VERSION}.tar.gz
@@ -190,29 +146,14 @@ RUN set -ex ; \
   meson setup "${PWD}/dist" "${PWD}" ; \
   ninja -C "${PWD}/dist"
 
-# --- Build stage ---
-FROM base-extensions AS build-pgcopydb
-
-ARG PGCOPYDB_VERSION="0.18"
-
-ADD https://github.com/dimitri/pgcopydb.git#v${PGCOPYDB_VERSION} /build
-
-WORKDIR /build
-
-RUN make DESTDIR="${PWD}/dist" -j"$(nproc)" install
-
 # --- Final stage ---
 FROM cgr.dev/chainguard/wolfi-base:latest
 
-ARG VERSION="18.7"
+ARG VERSION="19.0"
 
-# Compatibility environment variables
-ENV PG_MAJOR="${VERSION%%.*}"
-ENV PGDATA="/var/lib/postgresql/${PG_MAJOR}/data"
-
-# Dependencies
 RUN --mount=type=cache,target=/etc/apk/cache \
   apk add \
+    bash \
     gc \
     glibc-locale-en \
     gosu \
@@ -225,8 +166,7 @@ RUN --mount=type=cache,target=/etc/apk/cache \
     libuuid \
     libxml2-16 \
     libzstd1 \
-    posix-libc-utils \
-    postgresql-${PG_MAJOR}-oci-entrypoint
+    posix-libc-utils
 
 # Core server
 COPY --from=build-server --exclude=usr/include /build/dist/ /
@@ -236,14 +176,21 @@ COPY --from=build-pgcron    /build/dist/ /
 COPY --from=build-pgrepack  /build/dist/ /
 COPY --from=build-pgpartman /build/dist/ /
 COPY --from=build-pgvector  /build/dist/ /
-COPY --from=build-pgstatmonitor /build/dist/ /
-COPY --from=build-pgtextsearch /build/dist/ /
-COPY --from=build-timescaledb /build/dist/ /
 COPY --from=build-hypopg /build/dist/ /
 
 # Additional tools
 COPY --from=build-pgbackrest /build/dist/src/pgbackrest /usr/bin/pgbackrest
-COPY --from=build-pgcopydb /build/dist/usr/bin/pgcopydb /usr/bin/pgcopydb
+
+# Entrypoint
+ADD --chmod=0755 https://raw.githubusercontent.com/docker-library/postgres/a4513295fc441ad260cf8b605f059ffe4fd4dd6c/docker-entrypoint.sh \
+  /usr/local/bin/docker-entrypoint.sh
+ADD --chmod=0755 https://raw.githubusercontent.com/docker-library/postgres/a4513295fc441ad260cf8b605f059ffe4fd4dd6c/docker-ensure-initdb.sh \
+  /usr/local/bin/docker-ensure-initdb.sh
+
+# Compatibility environment variables
+ENV LANG="en_US.utf8"
+ENV PG_MAJOR="${VERSION%%.*}"
+ENV PGDATA="/var/lib/postgresql/${PG_MAJOR}/data"
 
 RUN set -ex ; \
   addgroup -S -g 999 postgres ; \
@@ -251,13 +198,13 @@ RUN set -ex ; \
 
 RUN set -ex ; \
   install -d -o postgres -g postgres -m 0755 /etc/postgresql/config.d ; \
-  install -d -o postgres -g postgres -m 0700 ${PGDATA} /var/lib/postgresql/backups
+  install -d -o postgres -g postgres -m 0700 ${PGDATA} /var/lib/postgresql/backups ; \
+  install -d -o root -g root -m 0755 /docker-entrypoint-initdb.d
 
 COPY --chown=postgres:postgres \
   postgresql.default.conf /etc/postgresql/postgresql.conf
 
-ENV LANG="en_US.utf8"
-ENV POSTGRES_INITDB_ARGS="--no-instructions --data-checksums"
+ENV POSTGRES_INITDB_ARGS="--data-checksums"
 
 EXPOSE 5432/tcp
 

@@ -4,6 +4,7 @@ A custom PostgreSQL image built from sources with additional extensions and tool
 
 ### Supported PostgreSQL versions
 
+- PostgreSQL 19.x
 - PostgreSQL 18.x
 - PostgreSQL 17.x
 
@@ -37,27 +38,21 @@ This image contains a custom PostgreSQL build that differs from the official Doc
 
 This image includes the following PostgreSQL extensions and additional tools:
 
-#### Extensions
+#### Additional extensions
 
 | Name | Version | Description |
 |------|---------|-------------|
-| [pg_stat_statements](https://www.postgresql.org/docs/current/pgstatstatements.html) | (bundled with PostgreSQL) | Track planning and execution statistics of all SQL statements executed |
-| [pg_prewarm](https://www.postgresql.org/docs/current/pgprewarm.html) | (bundled with PostgreSQL) | Preload relation data into the PostgreSQL buffer cache |
 | [pg_cron](https://github.com/citusdata/pg_cron) | 1.6.8 | Run periodic jobs in PostgreSQL |
 | [pg_repack](https://github.com/reorg/pg_repack) | 1.5.3 | Reorganize tables in PostgreSQL databases with minimal locks |
-| [pg_partman](https://github.com/pgpartman/pg_partman) | 5.5.0 | Partition management extension for PostgreSQL |
+| [pg_partman](https://github.com/pgpartman/pg_partman) | 5.5.1 | Partition management extension for PostgreSQL |
 | [pgvector](https://github.com/pgvector/pgvector) | 0.8.7 | Open-source vector similarity search for Postgres |
-| [pg_stat_monitor](https://github.com/percona/pg_stat_monitor) | 2.4.0 | Query Performance Monitoring Tool for PostgreSQL |
-| [pg_textsearch](https://github.com/timescale/pg_textsearch) | 1.5.1 | Full-text search extension for PostgreSQL |
-| [timescaledb](https://github.com/timescale/timescaledb) | 2.32.0 | Enables scalable inserts and complex queries for time-series data |
 | [HypoPG](https://github.com/HypoPG/hypopg) | 1.4.5 | Create hypothetical indexes for PostgreSQL query planning |
 
 #### Additional tools
 
 | Name | Version | Description |
 |------|---------|-------------|
-| [pgBackRest](https://pgbackrest.org/) | 2.60.0 | PostgreSQL backup and restore solution
-| [pgcopydb](https://github.com/dimitri/pgcopydb) | 0.18 | Copy a Postgres database to a target Postgres server (pg_dump \| pg_restore on steroids)
+| [pgBackRest](https://pgbackrest.org/) | 2.60.1 | PostgreSQL backup and restore solution
 
 > [!NOTE]
 > The versions listed above are the defaults baked into the image. They are defined as build arguments in the [Dockerfile](./Dockerfile) and can be overridden at build time.
@@ -101,7 +96,7 @@ More information about PostgreSQL configuration [here](https://www.postgresql.or
 Some of the included extensions require libraries to be loaded at server start. This can be done by editing the `shared_preload_libraries` entry in a configuration override as described [above](#configuration-overrides):
 
 ```ini
-shared_preload_libraries = 'pg_stat_statements,pg_prewarm,pg_cron,pgvector'
+shared_preload_libraries = 'pg_stat_statements,pg_prewarm,pg_cron,pg_partman_bgw'
 ```
 
 Extensions can also be configured directly via this override configuration file if needed:
@@ -117,7 +112,7 @@ Regardless of whether an extension is preloaded, you need to run `CREATE EXTENSI
 ```sql
 CREATE EXTENSION pg_stat_statements;
 CREATE EXTENSION pg_cron;
-CREATE EXTENSION pgvector;
+CREATE EXTENSION vector;
 ```
 
 > [!NOTE]
