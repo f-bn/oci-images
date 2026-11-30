@@ -23,7 +23,7 @@ jobs:
         uses: ./.github/actions/build-oci-image
         with:
           name: valkey
-          version: 9.2.0
+          version: 9.2.1
           description: Custom Valkey image built from sources
           license: BSD-3-Clause
           token: ${{ secrets.GITHUB_TOKEN }}

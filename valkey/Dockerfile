@@ -3,7 +3,7 @@ FROM cgr.dev/chainguard/wolfi-base:latest AS build
 
 ARG TARGETOS
 ARG TARGETARCH
-ARG VERSION="9.2.0"
+ARG VERSION="9.2.1"
 
 RUN apk add --no-cache \
   automake \
